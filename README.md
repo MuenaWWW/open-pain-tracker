@@ -16,4 +16,6 @@ Idea and product decisions: Sebastián Muena. The code was written, reviewed and
 
 ## Licencia / License
 
-Por definir. Mientras tanto, todos los derechos reservados. To be defined; all rights reserved for now.
+Copyright (C) 2026 Sebastián Muena. Código bajo GNU Affero General Public License v3.0 o posterior (AGPL-3.0-or-later). Ver [LICENSE](LICENSE).
+
+Copyright (C) 2026 Sebastián Muena. Code under the GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later). See [LICENSE](LICENSE).
