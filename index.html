@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Pain Tracker: interactive mockup</title>
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#14213d;--mute:#5c6678;--line:#dfe3ea;--brand:#2f6f6a;--soft:#e3f0ee;--alert:#b4432f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,sans-serif}
+.app{max-width:430px;margin:0 auto;min-height:100vh;background:var(--bg);display:flex;flex-direction:column}
+header{padding:16px 18px 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+header b{font-size:15px}
+.banner{margin:0 18px;background:#fff4d6;border-radius:10px;padding:8px 12px;font-size:12px}
+main{flex:1;padding:12px 18px 96px}
+h1{font-size:24px;margin:8px 0 4px} h2{font-size:16px;margin:0 0 8px}
+p{margin:0 0 8px} .mute{color:var(--mute);font-size:13px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 1px 3px #14213d14}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 14px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #e0a43a;outline-offset:2px}
+.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600;width:100%}
+.alert{background:var(--alert);border-color:var(--alert);color:#fff;font-weight:600;width:100%;padding:16px;font-size:17px}
+.small{padding:6px 10px;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chips button[aria-pressed="true"]{background:var(--soft);border-color:var(--brand);font-weight:600}
+.score{font-size:52px;font-weight:700;text-align:center;color:var(--brand)}
+input[type=range]{width:100%;accent-color:var(--brand)}
+textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;min-height:70px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats div{background:var(--soft);border-radius:12px;padding:10px 4px}
+.stats strong{display:block;font-size:22px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.switch{appearance:none;-webkit-appearance:none;width:46px;height:26px;border-radius:13px;background:#c3c9d4;position:relative;flex:none;cursor:pointer;margin:0}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.switch:checked{background:var(--brand)} .switch:checked::after{left:23px}
+.orb{width:130px;height:130px;border-radius:50%;background:var(--soft);border:3px solid var(--brand);margin:18px auto;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;transition:transform 4s ease-in-out}
+@media (prefers-reduced-motion:reduce){.orb{transition:none}}
+input[type=text]{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;margin-bottom:8px}
+.head{display:flex;gap:6px}
+.bar{height:8px;background:var(--brand);border-radius:6px;margin-top:4px}
+.timer{font-size:44px;text-align:center;font-variant-numeric:tabular-nums}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr)}
+nav button{border:0;border-radius:0;padding:10px 2px 14px;font-size:11px;color:var(--mute)}
+nav button[aria-current="page"]{color:var(--brand);font-weight:700;box-shadow:inset 0 3px var(--brand)}
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:20px;font-size:13px;z-index:2}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><b>Open Pain Tracker</b><span class="head"><button class="small" id="lang"></button><button class="small" id="role"></button></span></header>
+  <div class="banner" id="banner"></div>
+  <main id="view" aria-live="polite"></main>
+  <nav id="nav"></nav>
+</div>
+
+<script>
+const KEY = 'opt-mockup-v2';
+const ES = {
+'Interactive mockup with invented data. It does not diagnose, recommend settings or control any device. It is not an approved medical device.':'Maqueta interactiva con datos inventados. No diagnostica, no recomienda parámetros ni controla equipos. No es un dispositivo médico autorizado.',
+'Your pain, your record':'Tu dolor, tu registro','Follow your pain at home, keep your therapist informed and decide what happens with your data.':'Sigue tu dolor en casa, mantén informado a tu terapeuta y decide qué pasa con tus datos.',
+'How it works':'Cómo funciona','1. Log pain in a few taps, including flares.':'1. Registra tu dolor en pocos toques, incluidas las crisis.','2. Try complementary exercises chosen with your therapist.':'2. Practica ejercicios complementarios acordados con tu terapeuta.','3. Choose your sharing terms. They travel with your data.':'3. Elige tus condiciones. Viajan junto a tus datos.','Set my terms':'Elegir mis condiciones',
+'Today':'Hoy','I am in pain now':'Tengo dolor ahora','Last entry':'Último registro','No entries yet':'Sin registros todavía','Add a daily entry':'Agregar reporte de dolor','Overview':'Resumen','Next exercise':'Próximo ejercicio','Open exercises':'Ver ejercicios',
+'Pain flare':'Crisis de dolor','New entry':'Nuevo registro','How strong is it? (0 to 10)':'¿Qué tan intenso es? (0 a 10)','Where?':'¿Dónde?','What do you think is behind it?':'¿Por qué crees que aparece?','Anything unwanted or worth telling your therapist':'Algo no deseado o que quieras contarle a tu terapeuta','I completed my planned session':'Completé mi sesión programada','Mark as a flare':'Marcar como crisis','Save entry':'Guardar registro',
+'Poor sleep':'Mal dormir','Stress':'Estrés','Physical effort':'Esfuerzo físico','Staying still too long':'Mucho rato sin moverme','Weather':'Clima','Not sure':'No sé','Lower back':'Zona lumbar','Neck':'Cuello','Head':'Cabeza','Shoulder':'Hombro','Knee':'Rodilla','Other':'Otra',
+'Exercises':'Ejercicios','Examples only. Your therapist chooses what applies to you.':'Son ejemplos. Tu terapeuta define qué te sirve.','Slow breathing':'Respiración guiada','Guided meditation':'Meditación guiada','Short walk':'Caminata corta','Gentle stretching':'Estiramiento suave','Gratitude book':'Libro de agradecimiento',
+'Sit comfortably. Follow the circle: in for four, out for six.':'Siéntate con comodidad. Sigue el círculo: inhala en cuatro y exhala en seis.','Sit or lie down. Follow each phrase at your own pace.':'Siéntate o recuéstate. Sigue cada frase a tu ritmo.','Walk at an easy pace. Stop if pain rises sharply.':'Camina a ritmo cómodo. Detente si el dolor sube bruscamente.','Move slowly within a comfortable range. Do not force.':'Muévete lento dentro de un rango cómodo. No fuerces.',
+'Breathe in':'Inhala','Breathe out':'Exhala','Ready':'Listo','Finished':'Terminado',
+'Notice where your body is supported.':'Nota dónde se apoya tu cuerpo.','Let your breath move without changing it.':'Deja que la respiración fluya sin cambiarla.','Bring attention to your feet and legs.':'Lleva la atención a tus pies y piernas.','Move your attention to your back and shoulders.':'Lleva la atención a tu espalda y hombros.','If there is pain, notice it without fighting it.':'Si hay dolor, obsérvalo sin pelear contra él.','Soften your face and jaw.':'Suelta la cara y la mandíbula.','Come back slowly when you are ready.':'Vuelve despacio cuando quieras.',
+'Start':'Comenzar','Stop':'Detener','Back':'Volver','Mark as done':'Marcar como realizado','Open':'Abrir','minutes':'minutos','Done':'Realizado','times':'veces','Exercise recorded':'Ejercicio registrado',
+'Write three things or more you are grateful for today.':'Escribe tres cosas o más que agradeces hoy.','I am grateful for':'Agradezco','Add another':'Agregar otra','Save gratitude':'Guardar agradecimientos','Write at least three':'Escribe al menos tres','Previous pages':'Páginas anteriores','Private. Not shared with your therapist.':'Privado. No se comparte con tu terapeuta.',
+'Journal':'Diario','Daily check-in':'Reporte diario','How is your mood? (0 very low, 10 very good)':'¿Cómo está tu ánimo? (0 muy bajo, 10 muy bueno)','How stressed do you feel? (0 to 10)':'¿Cuánto estrés sientes? (0 a 10)','What are you feeling?':'¿Qué estás sintiendo?','Calm':'Calma','Hopeful':'Esperanza','Tired':'Cansancio','Anxious':'Ansiedad','Frustrated':'Frustración','Sad':'Tristeza','My day':'Mi día','Write freely. Your journal text stays private.':'Escribe libremente. El texto de tu diario es privado.','Save check-in':'Guardar reporte','Previous days':'Días anteriores','mood':'ánimo','stress':'estrés',
+'If you feel in danger or in crisis, contact emergency services or someone you trust now. In Chile you can call *4141.':'Si sientes que estás en peligro o en crisis, contacta ahora a un servicio de urgencia o a alguien de confianza. En Chile puedes llamar al *4141.',
+'Over time':'Evolución','Pain score':'Intensidad del dolor','Mood score':'Estado de ánimo','Red dots are flares.':'Los puntos rojos son crisis.','Causes you noted':'Causas que anotaste','History':'Historial','average':'promedio','sessions':'sesiones','flares':'crisis',
+'My terms':'Permisos','You decide. Changes apply from now on.':'Tú decides. Los cambios rigen desde ahora.','My therapist sees my pain scores and sessions':'Mi terapeuta ve mi dolor y mis sesiones','While I am in treatment. Turning it off cuts access; what was already downloaded is not erased.':'Mientras estoy en tratamiento. Al apagarlo se corta el acceso; lo ya descargado no se borra.','Share my notes and perceived causes':'Compartir mis notas y causas','Separate from scores.':'Aparte de los puntajes.','Share my mood and stress scores':'Compartir mi ánimo y estrés','Journal text and gratitude are never shared.':'El texto del diario y los agradecimientos nunca se comparten.','Use my data in research without my identity':'Usar mis datos en investigación sin mi identidad','Off unless I turn it on.':'Apagado salvo que lo active.','Allow commercial use':'Permitir uso comercial','Needs this separate permission.':'Requiere este permiso aparte.','Always yours':'Siempre tuyo','Export all my data':'Exportar todos mis datos','Access log':'Registro de accesos','Nobody has opened your record yet.':'Nadie ha abierto tu registro todavía.','Therapist opened your record':'Tu terapeuta abrió tu registro','You turned on':'Activaste','You turned off':'Desactivaste','Reset demo data':'Reiniciar datos de ejemplo',
+'Therapist view':'Vista del terapeuta','No access':'Sin acceso','The patient has not shared this record.':'El paciente no ha compartido este registro.','Descriptive summary. Clinical decisions stay with the therapist.':'Resumen descriptivo. Las decisiones clínicas son del terapeuta.','Entries':'Registros','session done':'sesión realizada','session not done':'sesión no realizada','Notes and causes not shared':'Notas y causas no compartidas','Mood not shared':'Ánimo no compartido','Mood and stress':'Ánimo y estrés',
+'Log':'Dolor','Progress':'Evolución','View as therapist':'Ver como terapeuta','Back to patient':'Volver a paciente','Entry saved on this device':'Registro guardado en este equipo','File created with your data and terms':'Archivo creado con tus datos y condiciones','Hard to get up':'Me costó levantarme','Carried boxes':'Cargué cajas','Better after walking':'Mejor después de caminar'};
+let lang = (navigator.language || 'es').startsWith('es') ? 'es' : 'en';
+try { lang = localStorage.getItem('opt-lang') || lang; } catch {}
+const T = x => lang === 'es' ? (ES[x] || x) : x;
+const locale = () => lang === 'es' ? 'es-CL' : 'en-US';
+const day = n => new Date(Date.now() - n * 864e5).toISOString();
+const seed = () => ({
+  seen:false, role:'patient',
+  entries:[
+    {at:day(6),pain:7,area:'Lower back',causes:['Poor sleep'],note:'Hard to get up',session:true,flare:false},
+    {at:day(5),pain:6,area:'Lower back',causes:['Stress'],note:'',session:true,flare:false},
+    {at:day(4),pain:8,area:'Lower back',causes:['Physical effort'],note:'Carried boxes',session:false,flare:true},
+    {at:day(3),pain:6,area:'Neck',causes:['Poor sleep'],note:'',session:true,flare:false},
+    {at:day(2),pain:5,area:'Lower back',causes:['Staying still too long'],note:'',session:true,flare:false},
+    {at:day(1),pain:4,area:'Lower back',causes:['Stress'],note:'Better after walking',session:true,flare:false}
+  ],
+  terms:{therapist:true,notes:false,mood:false,research:false,commercial:false},
+  journal:[{at:day(3),mood:4,stress:7,feelings:['Tired','Frustrated'],text:''},{at:day(2),mood:5,stress:5,feelings:['Tired'],text:''},{at:day(1),mood:7,stress:3,feelings:['Calm','Hopeful'],text:''}],
+  gratitude:[],
+  log:[], done:[]
+});
+let db;
+try { db = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch { db = seed(); }
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
+
+const CAUSES = ['Poor sleep','Stress','Physical effort','Staying still too long','Weather','Not sure'];
+const AREAS = ['Lower back','Neck','Head','Shoulder','Knee','Other'];
+const EXERCISES = [
+  {id:'breath',name:'Slow breathing',min:5,kind:'breath',steps:'Sit comfortably. Follow the circle: in for four, out for six.'},
+  {id:'meditation',name:'Guided meditation',min:5,kind:'meditation',steps:'Sit or lie down. Follow each phrase at your own pace.'},
+  {id:'gratitude',name:'Gratitude book',min:5,kind:'gratitude',steps:'Write three things or more you are grateful for today.'},
+  {id:'walk',name:'Short walk',min:10,steps:'Walk at an easy pace. Stop if pain rises sharply.'},
+  {id:'stretch',name:'Gentle stretching',min:5,steps:'Move slowly within a comfortable range. Do not force.'}
+];
+const PHRASES = ['Notice where your body is supported.','Let your breath move without changing it.','Bring attention to your feet and legs.','Move your attention to your back and shoulders.','If there is pain, notice it without fighting it.','Soften your face and jaw.','Come back slowly when you are ready.'];
+const FEELINGS = ['Calm','Hopeful','Tired','Anxious','Frustrated','Sad'];
+const TERMS = [
+  ['therapist','My therapist sees my pain scores and sessions','While I am in treatment. Turning it off cuts access; what was already downloaded is not erased.'],
+  ['notes','Share my notes and perceived causes','Separate from scores.'],
+  ['mood','Share my mood and stress scores','Journal text and gratitude are never shared.'],
+  ['research','Use my data in research without my identity','Off unless I turn it on.'],
+  ['commercial','Allow commercial use','Needs this separate permission.']
+];
+
+let screen = db.seen ? 'home' : 'welcome', draft, check, thanks, tick, openEx;
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...kids.flat().filter(k => k !== null && k !== undefined && k !== false));
+  return n;
+};
+const card = (...k) => el('section', {className:'card'}, ...k);
+const h1 = t => el('h1', {textContent:T(t)});
+const h2 = t => el('h2', {textContent:T(t)});
+const p = (t, c = '') => el('p', {textContent:T(t), className:c});
+const btn = (t, fn, c = '') => el('button', {textContent:T(t), onclick:fn, className:c, type:'button'});
+const when = iso => new Date(iso).toLocaleDateString(locale(), {month:'short', day:'numeric'});
+const go = s => { clearInterval(tick); openEx = null; screen = s; if (s === 'log') draft = {pain:5, area:AREAS[0], causes:[], note:'', session:false, flare:false}; if (s === 'journal') check = {mood:5, stress:5, feelings:[], text:''}; render(); window.scrollTo(0,0); };
+function toast(t){ document.querySelector('.toast')?.remove(); const n = el('div', {className:'toast', textContent:T(t), role:'status'}); document.body.append(n); setTimeout(() => n.remove(), 2200); }
+
+function chips(list, isOn, pick){
+  const buttons = list.map(x => {
+    const b = btn(x, () => { pick(x); buttons.forEach((c,i) => c.setAttribute('aria-pressed', isOn(list[i]))); });
+    b.setAttribute('aria-pressed', isOn(x)); return b;
+  });
+  return el('div', {className:'chips'}, buttons);
+}
+function slider(label, obj, key){
+  const score = el('div', {className:'score', textContent:obj[key]});
+  return card(h2(label), score, el('input', {type:'range', min:0, max:10, value:obj[key], ariaLabel:T(label), oninput:e => { obj[key] = Number(e.target.value); score.textContent = obj[key]; }}));
+}
+function chart(list, key = 'pain'){
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox','0 0 320 140'); svg.setAttribute('width','100%'); svg.setAttribute('role','img'); svg.setAttribute('aria-label',T(key === 'pain' ? 'Pain score' : 'Mood score'));
+  const add = (tag, attrs, text) => { const n = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k,v]) => n.setAttribute(k,v)); if (text !== undefined) n.textContent = text; svg.append(n); };
+  [0,5,10].forEach(v => { const y = 115 - v * 10; add('line',{x1:22,x2:315,y1:y,y2:y,stroke:'#dfe3ea'}); add('text',{x:4,y:y+4,'font-size':10,fill:'#5c6678'},v); });
+  const last = list.slice(-10), step = 280 / Math.max(last.length - 1, 1), xy = (e,i) => [30 + i * step, 115 - e[key] * 10];
+  add('polyline',{points:last.map((e,i) => xy(e,i).join(',')).join(' '),fill:'none',stroke:'#2f6f6a','stroke-width':3});
+  last.forEach((e,i) => { const [x,y] = xy(e,i); add('circle',{cx:x,cy:y,r:5,fill:e.flare ? '#b4432f' : '#2f6f6a'}); if (i % 2 === 0) add('text',{x,y:133,'font-size':9,'text-anchor':'middle',fill:'#5c6678'},when(e.at)); });
+  return svg;
+}
+function stats(list){
+  const avg = list.length ? (list.reduce((a,e) => a + e.pain, 0) / list.length).toFixed(1) : '0';
+  const box = (n,l) => el('div', {}, el('strong',{textContent:n}), el('span',{textContent:T(l), className:'mute'}));
+  return el('div', {className:'stats'}, box(avg,'average'), box(list.filter(e => e.session).length,'sessions'), box(list.filter(e => e.flare).length,'flares'));
+}
+function saveEntry(){
+  db.entries.push({...draft, at:new Date().toISOString()}); persist(); toast('Entry saved on this device'); go('progress');
+}
+function download(){
+  const a = el('a', {href:URL.createObjectURL(new Blob([JSON.stringify({exportedAt:new Date().toISOString(), terms:db.terms, entries:db.entries, accessLog:db.log}, null, 2)], {type:'application/json'})), download:'my-pain-data.json'});
+  a.click(); URL.revokeObjectURL(a.href); toast('File created with your data and terms');
+}
+
+const SCREENS = {
+  welcome: () => [h1('Your pain, your record'), p('Follow your pain at home, keep your therapist informed and decide what happens with your data.'),
+    card(h2('How it works'), p('1. Log pain in a few taps, including flares.'), p('2. Try complementary exercises chosen with your therapist.'), p('3. Choose your sharing terms. They travel with your data.')),
+    btn('Set my terms', () => { db.seen = true; persist(); go('terms'); }, 'primary')],
+  home: () => { const last = db.entries.at(-1); return [h1('Today'), btn('I am in pain now', () => { go('log'); draft.flare = true; draft.pain = 7; render(); }, 'alert'),
+    card(h2('Last entry'), p(last ? `${last.pain}/10, ${T(last.area)}, ${when(last.at)}` : 'No entries yet'), btn('Add a daily entry', () => go('log'), 'primary')),
+    card(h2('Daily check-in'), btn('Journal', () => go('journal'), 'primary')),
+    card(h2('Overview'), stats(db.entries)),
+    card(h2('Next exercise'), p(`${T(EXERCISES[0].name)}, ${EXERCISES[0].min} ${T('minutes')}`), btn('Open exercises', () => go('exercises')))]; },
+  log: () => {
+    const score = el('div', {className:'score', textContent:draft.pain});
+    const range = el('input', {type:'range', min:0, max:10, value:draft.pain, ariaLabel:T('Pain score'), oninput:e => { draft.pain = Number(e.target.value); score.textContent = draft.pain; }});
+    const toggle = (key, label) => el('label', {className:'row'}, T(label), el('input', {type:'checkbox', className:'switch', checked:draft[key], onchange:e => draft[key] = e.target.checked}));
+    return [h1(draft.flare ? 'Pain flare' : 'New entry'), card(h2('How strong is it? (0 to 10)'), score, range),
+      card(h2('Where?'), chips(AREAS, x => draft.area === x, x => draft.area = x)),
+      card(h2('What do you think is behind it?'), chips(CAUSES, x => draft.causes.includes(x), x => draft.causes = draft.causes.includes(x) ? draft.causes.filter(c => c !== x) : [...draft.causes, x])),
+      card(el('textarea', {placeholder:T('Anything unwanted or worth telling your therapist'), value:draft.note, ariaLabel:T('Anything unwanted or worth telling your therapist'), oninput:e => draft.note = e.target.value}), toggle('session','I completed my planned session'), toggle('flare','Mark as a flare')),
+      btn('Save entry', saveEntry, 'primary')];
+  },
+  exercises: () => {
+    if (!openEx) return [h1('Exercises'), p('Examples only. Your therapist chooses what applies to you.', 'mute'),
+      ...EXERCISES.map(x => card(h2(x.name), p(`${x.min} ${T('minutes')}. ${T('Done')}: ${db.done.filter(d => d.id === x.id).length} ${T('times')}.`, 'mute'), btn('Open', () => { openEx = x; thanks = ['','','']; render(); })))];
+    const ex = openEx, back = btn('Back', () => go('exercises'), 'small');
+    const finish = () => { db.done.push({id:ex.id, at:new Date().toISOString()}); persist(); toast('Exercise recorded'); go('exercises'); };
+    if (ex.kind === 'gratitude') {
+      const inputs = thanks.map((v,i) => el('input', {type:'text', value:v, placeholder:`${T('I am grateful for')}... (${i+1})`, ariaLabel:`${T('I am grateful for')} ${i+1}`, oninput:e => thanks[i] = e.target.value}));
+      const save = () => { const items = thanks.map(x => x.trim()).filter(Boolean); if (items.length < 3) return toast('Write at least three'); db.gratitude.push({at:new Date().toISOString(), items}); finish(); };
+      return [back, h1(ex.name), p(ex.steps), p('Private. Not shared with your therapist.','mute'), card(inputs, btn('Add another', () => { thanks.push(''); render(); }, 'small')), btn('Save gratitude', save, 'primary'),
+        db.gratitude.length ? card(h2('Previous pages'), db.gratitude.slice().reverse().map(g => el('div', {className:'row'}, el('div', {}, el('strong',{textContent:when(g.at)}), g.items.map(i => el('div',{textContent:i})))))) : null];
+    }
+    let left = ex.min * 60, passed = 0;
+    const clock = el('div', {className:'timer', textContent:`${ex.min}:00`});
+    const orb = ex.kind ? el('div', {className:'orb', textContent:T('Ready'), role:'status'}) : null;
+    const guide = () => {
+      if (ex.kind === 'breath') { const inh = passed % 10 < 4; orb.textContent = T(inh ? 'Breathe in' : 'Breathe out'); orb.style.transitionDuration = inh ? '4s' : '6s'; orb.style.transform = inh ? 'scale(1.25)' : 'scale(.85)'; }
+      if (ex.kind === 'meditation') phrase.textContent = T(PHRASES[Math.min(Math.floor(passed / (ex.min * 60 / PHRASES.length)), PHRASES.length - 1)]);
+    };
+    const phrase = el('p', {style:'text-align:center;font-size:18px;min-height:52px'});
+    if (ex.kind === 'meditation') orb.textContent = '';
+    const start = btn('Start', () => { clearInterval(tick); guide(); tick = setInterval(() => { passed++; left = Math.max(left - 1, 0); clock.textContent = `${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`; if (!left) { clearInterval(tick); if (orb) orb.textContent = T('Finished'); } else guide(); }, 1000); }, 'primary');
+    return [back, h1(ex.name), card(p(ex.steps), orb, ex.kind === 'meditation' ? phrase : null, clock, start, btn('Stop', () => clearInterval(tick), 'small')), btn('Mark as done', finish, 'primary')];
+  },
+  journal: () => {
+    const warn = el('div', {className:'banner', style:'margin:12px 0', textContent:T('If you feel in danger or in crisis, contact emergency services or someone you trust now. In Chile you can call *4141.')});
+    return [h1('Daily check-in'), slider('How is your mood? (0 very low, 10 very good)', check, 'mood'), slider('How stressed do you feel? (0 to 10)', check, 'stress'),
+      card(h2('What are you feeling?'), chips(FEELINGS, x => check.feelings.includes(x), x => check.feelings = check.feelings.includes(x) ? check.feelings.filter(f => f !== x) : [...check.feelings, x])),
+      card(h2('My day'), el('textarea', {placeholder:T('Write freely. Your journal text stays private.'), value:check.text, ariaLabel:T('My day'), oninput:e => check.text = e.target.value})),
+      warn, btn('Save check-in', () => { db.journal.push({...check, at:new Date().toISOString()}); persist(); toast('Entry saved on this device'); go('journal'); }, 'primary'),
+      card(h2('Previous days'), db.journal.slice().reverse().map(j => el('div', {className:'row'}, el('div', {}, el('div',{textContent:when(j.at)}), p([j.feelings.map(T).join(', '), j.text].filter(Boolean).join('. '),'mute')), el('strong',{textContent:`${T('mood')} ${j.mood}, ${T('stress')} ${j.stress}`}))))];
+  },
+  progress: () => {
+    const count = {}; db.entries.forEach(e => e.causes.forEach(c => count[c] = (count[c] || 0) + 1));
+    const max = Math.max(1, ...Object.values(count));
+    return [h1('Over time'), card(h2('Pain score'), chart(db.entries), p('Red dots are flares.', 'mute')), card(stats(db.entries)), card(h2('Mood score'), chart(db.journal, 'mood')),
+      card(h2('Causes you noted'), Object.entries(count).sort((a,b) => b[1]-a[1]).map(([c,n]) => el('div', {}, p(`${T(c)} (${n})`), el('div', {className:'bar', style:`width:${n/max*100}%;margin-bottom:10px`})))),
+      card(h2('History'), db.entries.slice().reverse().map(e => el('div', {className:'row'}, el('div', {}, el('div', {textContent:`${when(e.at)}, ${T(e.area)}`}), p([e.causes.map(T).join(', '), T(e.note)].filter(Boolean).join('. '), 'mute')), el('strong', {textContent:`${e.pain}/10`}))))];
+  },
+  terms: () => [h1('My terms'), p('You decide. Changes apply from now on.', 'mute'),
+    card(TERMS.map(([k,title,help]) => el('label', {className:'row'}, el('div', {}, el('div',{textContent:T(title)}), p(help,'mute')), el('input', {type:'checkbox', className:'switch', checked:db.terms[k], onchange:e => { db.terms[k] = e.target.checked; db.log.push({at:new Date().toISOString(), what:`You turned ${e.target.checked ? 'on' : 'off'}`, item:title}); persist(); render(); }})))),
+    card(h2('Always yours'), btn('Export all my data', download, 'primary')),
+    card(h2('Access log'), db.log.length ? db.log.slice(-8).reverse().map(l => el('div', {className:'row'}, el('span',{textContent:T(l.what) + (l.item ? ': ' + T(l.item) : '')}), el('span',{textContent:new Date(l.at).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'}), className:'mute'}))) : p('Nobody has opened your record yet.','mute')),
+    btn('Reset demo data', () => { db = seed(); db.seen = true; persist(); go('home'); }, 'small')],
+  therapist: () => {
+    if (!db.terms.therapist) return [h1('Therapist view'), card(h2('No access'), p('The patient has not shared this record.'))];
+    return [h1('Therapist view'), p('Descriptive summary. Clinical decisions stay with the therapist.', 'mute'), card(stats(db.entries)), card(h2('Pain score'), chart(db.entries)),
+      card(h2('Entries'), db.entries.slice().reverse().map(e => el('div', {className:'row'}, el('div', {}, el('div',{textContent:`${when(e.at)}, ${T(e.session ? 'session done' : 'session not done')}`}), p(db.terms.notes ? [e.causes.map(T).join(', '), T(e.note)].filter(Boolean).join('. ') : 'Notes and causes not shared','mute')), el('strong',{textContent:`${e.pain}/10`})))),
+      card(h2('Mood and stress'), db.terms.mood ? db.journal.slice().reverse().map(j => el('div', {className:'row'}, el('span',{textContent:when(j.at)}), el('strong',{textContent:`${T('mood')} ${j.mood}, ${T('stress')} ${j.stress}`}))) : p('Mood not shared','mute'))];
+  }
+};
+const TABS = [['home','Today'],['log','Log'],['journal','Journal'],['exercises','Exercises'],['progress','Progress'],['terms','My terms']];
+$('lang').onclick = () => { lang = lang === 'es' ? 'en' : 'es'; try { localStorage.setItem('opt-lang', lang); } catch {} clearInterval(tick); render(); };
+
+$('role').onclick = () => {
+  db.role = db.role === 'patient' ? 'therapist' : 'patient';
+  if (db.role === 'therapist' && db.terms.therapist) db.log.push({at:new Date().toISOString(), what:'Therapist opened your record'});
+  persist(); go(db.role === 'therapist' ? 'therapist' : 'home');
+};
+function render(){
+  const therapist = db.role === 'therapist';
+  $('role').textContent = T(therapist ? 'Back to patient' : 'View as therapist');
+  $('lang').textContent = lang === 'es' ? 'English' : 'Español';
+  document.documentElement.lang = lang;
+  $('banner').textContent = T('Interactive mockup with invented data. It does not diagnose, recommend settings or control any device. It is not an approved medical device.');
+  $('nav').hidden = therapist || screen === 'welcome';
+  $('nav').style.display = $('nav').hidden ? 'none' : '';
+  $('role').hidden = screen === 'welcome';
+  $('nav').replaceChildren(...TABS.map(([id,t]) => { const b = btn(t, () => go(id)); if (id === screen) b.setAttribute('aria-current','page'); return b; }));
+  $('view').replaceChildren(...SCREENS[therapist ? 'therapist' : screen]());
+}
+render();
+</script>
+</body>
+</html>
